@@ -109,33 +109,73 @@ TOOL_HANDLERS = {
 }
 
 TOOLS = [
-    {"name": "bash", "description": "Run a shell command.",
-     "input_schema": {"type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]}},
+    {"name": "bash", "description": "Run a shell command.", 
+        "input_schema": {
+            "type": "object", 
+            "properties": {
+                "command": {
+                    "type": "string"
+                    }
+                }, 
+            "required": ["command"]
+        }
+    },
     {"name": "read_file", "description": "Read file contents.",
-     "input_schema": {"type": "object", "properties": {"path": {"type": "string"}, "limit": {"type": "integer"}}, "required": ["path"]}},
+     "input_schema": {
+        "type": "object", 
+        "properties": {
+            "path": {
+                 "type": "string"
+                 }, 
+            "limit": {
+                "type": "integer"
+                }
+            }, 
+        "required": ["path"]
+        }
+    },
     {"name": "write_file", "description": "Write content to file.",
      "input_schema": {"type": "object", "properties": {"path": {"type": "string"}, "content": {"type": "string"}}, "required": ["path", "content"]}},
     {"name": "edit_file", "description": "Replace exact text in file.",
      "input_schema": {"type": "object", "properties": {"path": {"type": "string"}, "old_text": {"type": "string"}, "new_text": {"type": "string"}}, "required": ["path", "old_text", "new_text"]}},
 ]
 
+import json
 
 def agent_loop(messages: list):
     while True:
-        response = client.messages.create(
-            model=MODEL, system=SYSTEM, messages=messages,
-            tools=TOOLS, max_tokens=8000,
-        )
+        try:
+            response = client.messages.create(
+                model=MODEL, system=SYSTEM, messages=messages,
+                tools=TOOLS, max_tokens=8000,
+            )
+        except Exception as e:
+            print(f"API 错误: {e}")
+            return
+        
         messages.append({"role": "assistant", "content": response.content})
+        
         if response.stop_reason != "tool_use":
             return
+        
         results = []
         for block in response.content:
             if block.type == "tool_use":
                 handler = TOOL_HANDLERS.get(block.name)
-                output = handler(**block.input) if handler else f"Unknown tool: {block.name}"
-                print(f"> {block.name}: {output[:200]}")
-                results.append({"type": "tool_result", "tool_use_id": block.id, "content": output})
+                try:
+                    output = handler(**block.input) if handler else f"未知工具: {block.name}"
+                    # 确保输出是字符串
+                    output_str = json.dumps(output, ensure_ascii=False) if not isinstance(output, str) else output
+                except Exception as e:
+                    output_str = f"错误: {str(e)}"
+                
+                print(f"> {block.name}: {output_str[:200]}")
+                results.append({
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": output_str
+                })
+        
         messages.append({"role": "user", "content": results})
 
 
@@ -143,16 +183,18 @@ if __name__ == "__main__":
     history = []
     while True:
         try:
-            query = input("\033[36ms02 >> \033[0m")
+            query = input("\033[36ms02 >> \033[0m").strip()
+            if query.lower() in ("q", "exit") or not query:
+                break
+            
+            history.append({"role": "user", "content": query})
+            agent_loop(history)
+            
+            # 提取并打印助手的回应
+            if history and history[-1]["role"] == "assistant":
+                for block in history[-1]["content"]:
+                    if hasattr(block, "text"):
+                        print(block.text)
+            print()
         except (EOFError, KeyboardInterrupt):
             break
-        if query.strip().lower() in ("q", "exit", ""):
-            break
-        history.append({"role": "user", "content": query})
-        agent_loop(history)
-        response_content = history[-1]["content"]
-        if isinstance(response_content, list):
-            for block in response_content:
-                if hasattr(block, "text"):
-                    print(block.text)
-        print()
