@@ -27,12 +27,22 @@ from dotenv import load_dotenv
 
 load_dotenv(override=True)
 
-if os.getenv("ANTHROPIC_BASE_URL"):
+# 初始化客户端 - 支持自定义 base_url (如 anyrouter)
+base_url = os.getenv("ANTHROPIC_BASE_URL") or None
+api_key = os.getenv("ANTHROPIC_AUTH_TOKEN") or os.getenv("ANTHROPIC_API_KEY")
+WORKDIR = Path.cwd()
+client = Anthropic(
+    api_key=api_key,
+    base_url=base_url
+)
+MODEL = os.environ["MODEL_ID"]
+
+""" if os.getenv("ANTHROPIC_BASE_URL"):
     os.environ.pop("ANTHROPIC_AUTH_TOKEN", None)
 
 WORKDIR = Path.cwd()
 client = Anthropic(base_url=os.getenv("ANTHROPIC_BASE_URL"))
-MODEL = os.environ["MODEL_ID"]
+MODEL = os.environ["MODEL_ID"] """
 
 SYSTEM = f"You are a coding agent at {WORKDIR}. Use tools to solve tasks. Act, don't explain."
 

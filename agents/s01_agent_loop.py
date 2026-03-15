@@ -25,16 +25,21 @@ policy, hooks, and lifecycle controls on top.
 
 import os
 import subprocess
+from pathlib import Path
 
 from anthropic import Anthropic
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
 
-if os.getenv("ANTHROPIC_BASE_URL"):
-    os.environ.pop("ANTHROPIC_AUTH_TOKEN", None)
-
-client = Anthropic(base_url=os.getenv("ANTHROPIC_BASE_URL"))
+# 初始化客户端 - 支持自定义 base_url (如 anyrouter)
+base_url = os.getenv("ANTHROPIC_BASE_URL") or None
+api_key = os.getenv("ANTHROPIC_AUTH_TOKEN") or os.getenv("ANTHROPIC_API_KEY")
+WORKDIR = Path.cwd()
+client = Anthropic(
+    api_key=api_key,
+    base_url=base_url
+)
 MODEL = os.environ["MODEL_ID"]
 
 SYSTEM = f"You are a coding agent at {os.getcwd()}. Use bash to solve tasks. Act, don't explain."
