@@ -5,7 +5,9 @@
       "Bash(git rebase:*)",
       "Bash(git update-index:*)",
       "Bash(git push:*)",
-      "Bash(git pull:*)"
+      "Bash(git pull:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
     ]
   }
 }
