@@ -27,7 +27,7 @@ from dotenv import load_dotenv
 
 load_dotenv(override=True)
 
-# 初始化客户端 - 支持自定义 base_url (如 anyrouter)
+# 初始化客户端 - 支持自定义 base_url (use anyrouter)
 base_url = os.getenv("ANTHROPIC_BASE_URL") or None
 api_key = os.getenv("ANTHROPIC_AUTH_TOKEN") or os.getenv("ANTHROPIC_API_KEY")
 WORKDIR = Path.cwd()
